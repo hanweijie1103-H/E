@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh‑CN">
+<head>
+<meta charset="UTF‑8">
+<meta name="viewport" content="width=device‑width, initial‑scale=1.0, maximum‑scale=1.0, user‑scalable=no">
+<title>今天吃什么</title>
+<style>
+*{margin:0;padding:0;box‑sizing:border‑box;}
+body{background:#fff;font‑family:system‑ui;display:flex;flex‑direction:column;align‑items:center;padding:40px 20px;}
+h1{font‑size:22px;margin‑bottom:30px;color:#333;}
+.wrap{position:relative;width:320px;height:320px;}
+#wheel{width:100%;height:100%;border‑radius:50%;transition:transform 4s cubic‑bezier(0.17,0.67,0.13,0.99);}
+.pointer{position:absolute;top:‑10px;left:50%;transform:translateX(‑50%);width:0;height:0;border‑left:14px solid transparent;border‑right:14px solid transparent;border‑top:32px solid #d83030;z‑index:10;}
+#btn{margin‑top:35px;padding:12px 40px;font‑size:17px;background:#ff5722;color:#fff;border:none;border‑radius:50px;}
+</style>
+</head>
+<body>
+<h1>今天吃什么</h1>
+<div class="wrap">
+  <div class="pointer"></div>
+  <canvas id="wheel"></canvas>
+</div>
+<button id="btn">开始转一转</button>
+
+<script>
+//====================配置区====================
+// 修改名称、概率，6项，概率总和必须等于100
+const config = [
+  { name:"火锅", prob:20 },
+  { name:"麻辣烫", prob:20 },
+  { name:"烧烤", prob:15 },
+  { name:"炒菜米饭", prob:15 },
+  { name:"螺蛳粉", prob:15 },
+  { name:"吃面", prob:15 }
+];
+//==============================================
+
+const canvas = document.getElementById('wheel');
+const ctx = canvas.getContext('2d');
+const btn = document.getElementById('btn');
+const size = 320;
+canvas.width = size;
+canvas.height = size;
+let isRun = false;
+let currentAngle = 0;
+
+// 颜色
+const colors = ['#ff7043','#ffca28','#66bb6a','#42a5f5','#ab47bc','#ef5350'];
+
+// 根据权重计算角度区间
+function getRangeList(){
+  let start = 0;
+  return config.map((item,i)=>{
+    const deg = item.prob * 3.6;
+    const r = {
+      name:item.name,
+      prob:item.prob,
+      start:start,
+      end:start+deg,
+      color:colors[i%colors.length]
+    };
+    start += deg;
+    return r;
+  })
+}
+
+// 绘制转盘
+function draw(){
+  ctx.clearRect(0,0,size,size);
+  const list = getRangeList();
+  const cx = size/2, cy = size/2;
+  const r = size/2;
+  list.forEach(sec=>{
+    ctx.beginPath();
+    ctx.moveTo(cx,cy);
+    ctx.arc(cx,cy,r, sec.start*Math.PI/180, sec.end*Math.PI/180);
+    ctx.closePath();
+    ctx.fillStyle = sec.color;
+    ctx.fill();
+    ctx.strokeStyle="#fff";
+    ctx.lineWidth=2;
+    ctx.stroke();
+
+    //文字
+    const mid = (sec.start + sec.end)/2;
+    const rad = mid*Math.PI/180;
+    const tx = cx + (r‑45)*Math.cos(rad);
+    const ty = cy + (r‑45)*Math.sin(rad);
+    ctx.save();
+    ctx.translate(tx,ty);
+    ctx.rotate(rad);
+    ctx.fillStyle="#fff";
+    ctx.font="bold 15px sans‑serif";
+    ctx.textAlign="center";
+    ctx.fillText(sec.name,0,5);
+    ctx.restore();
+  })
+}
+
+// 根据停止角度，按权重得到结果
+function getResult(stopDeg){
+  const list = getRangeList();
+  const mod = stopDeg % 360;
+  //指针在0度位置(顶部)，转盘旋转，实际判定取反向
+  const check = (360‑mod + 270) % 360;
+  for(let s of list){
+    if(check >= s.start && check < s.end){
+      return s.name;
+    }
+  }
+  return list[0].name;
+}
+
+draw();
+
+btn.onclick = function(){
+  if(isRun) return;
+  isRun = true;
+  const plus = 360*5 + Math.random()*360;
+  currentAngle += plus;
+  canvas.style.transform = `rotate(${currentAngle}deg)`;
+
+  setTimeout(()=>{
+    const res = getResult(currentAngle);
+    alert(`🎉今天吃：${res}`);
+    isRun = false;
+  },4000)
+}
+</script>
+</body>
+</html>
